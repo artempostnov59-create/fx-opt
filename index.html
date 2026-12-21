@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>FX Опционы M1/M3</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#14171c;--mu:#667085;--bd:#e2e5ea;--up:#13a15a;--dn:#d6384a;--ac:#2f6fed;--wt:#b7791f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1217;--card:#181d25;--tx:#e8ebf0;--mu:#8a93a3;--bd:#262d38;--up:#2ccb7f;--dn:#ff6577;--ac:#6b9bff;--wt:#e0b252;color-scheme:dark}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:640px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 2px;display:flex;justify-content:space-between;align-items:center}
+.mu{color:var(--mu);font-size:13px}
+.timer{font-variant-numeric:tabular-nums;font-size:14px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--bd)}
+.timer.entry{background:var(--up);color:#fff;border-color:var(--up)}
+.bar{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap;align-items:center}
+button,.btn{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:9px 13px;font:inherit;font-weight:600;cursor:pointer}
+button.g,.btn.g{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+button.tf{padding:7px 12px;font-size:13px;background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+button.tf.active{background:var(--ac);color:#fff;border-color:var(--ac)}
+button:disabled{opacity:.6}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pair{font-size:18px;font-weight:700;display:flex;align-items:center;gap:6px}.chg{font-weight:700}.up{color:var(--up)}.dn{color:var(--dn)}
+.starBtn{background:none;border:0;padding:0 2px;font-size:19px;line-height:1;color:#f5a623;cursor:pointer}
+.pairChips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:var(--bg);color:var(--mu);border:1px solid var(--bd);border-radius:99px;padding:6px 11px;font-size:13px;font-weight:600;cursor:pointer}
+.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.q{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.q div{background:var(--bg);border-radius:10px;padding:8px 10px}.q b{display:block;font-size:16px}
+.pt{margin-top:8px}.pt .row{font-size:14px}
+.tr{height:6px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:3px}.tr i{display:block;height:100%;background:var(--ac)}
+.hist{display:flex;gap:3px;margin-top:10px;align-items:flex-end;height:30px}.hist i{flex:1;border-radius:2px;min-height:4px}
+input[type="text"],input[type="password"],input[type="number"],select,textarea{width:100%;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);padding:9px 10px;font:14px system-ui}
+textarea{height:100px;font:12px monospace}
+.tag{font-size:11px;background:var(--bg);border-radius:6px;padding:2px 6px;color:var(--mu)}
+.tag.live{background:var(--up);color:#fff}
+.hide{display:none}
+.sg{margin-top:12px;border-radius:12px;padding:10px 12px;border:2px solid var(--bd);background:var(--bg)}
+.sg .t{font-size:19px;font-weight:800;letter-spacing:.5px}
+.sg.buy{border-color:var(--up)}.sg.buy .t{color:var(--up)}
+.sg.sell{border-color:var(--dn)}.sg.sell .t{color:var(--dn)}
+.sg.wait .t{color:var(--wt)}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;font-size:13px}
+.lv span{display:block;color:var(--mu);font-size:11px}
+.sub{margin:12px 0 4px;font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px}
+.now{font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:4px}
+.now.buy{background:var(--up);color:#fff}.now.sell{background:var(--dn);color:#fff}
+.dis{font-size:11px;color:var(--mu);margin:8px 0 22px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.diag{font-size:12px;background:var(--bg);border-radius:10px;padding:10px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<h1>
+  <span>FX Опционы <span id="tfBadge" class="tag">M1</span> <span id="liveBadge" class="tag hide">AUTO</span></span>
+  <span id="timer" class="timer">--:--</span>
+</h1>
+<div class="mu" id="meta"></div>
+
+<div class="bar">
+  <button class="tf active" id="tf1">1 мин</button>
+  <button class="tf" id="tf3">3 мин</button>
+  <button id="rf">Обновить</button>
+  <button class="g" id="hp">Настройки / CSV</button>
+  <button class="g" id="rs">Сброс</button>
+</div>
+
+<div id="help" class="card hide">
+  <b>1. Живые котировки (Twelve Data, 1min)</b>
+  <div class="mu" style="margin:4px 0 8px">Ключ хранится только в этом браузере. Для M3 свечи собираются из 1min.</div>
+  <div style="display:flex;gap:6px">
+    <input id="apiKey" type="password" placeholder="API-ключ Twelve Data">
+    <button class="g" id="toggleKey" type="button" style="white-space:nowrap">Показать</button>
+  </div>
+  <div class="bar"><button id="saveKey">Сохранить и загрузить</button></div>
+
+  <hr style="border:0;border-top:1px solid var(--bd);margin:12px 0">
+  <b>2. Избранные пары (★)</b>
+  <div class="mu" style="margin-top:2px">Запросы идут <b>только</b> на отмеченные звёздочкой пары.</div>
+  <div id="pairChips" class="pairChips"></div>
+  <div id="quotaInfo" class="mu" style="margin-top:8px;font-size:12px"></div>
+
+  <hr style="border:0;border-top:1px solid var(--bd);margin:12px 0">
+  <b>3. Автообновление в браузере</b>
+  <div class="grid2">
+    <div>
+      <span class="mu">Частота</span>
+      <select id="autoFreq">
+        <option value="candle">По закрытию свечи (умно)</option>
+        <option value="60">Каждую 1 мин</option>
+        <option value="180">Каждые 3 мин</option>
+        <option value="300">Каждые 5 мин</option>
+        <option value="30">Каждые 30 сек</option>
+      </select>
+    </div>
+    <div style="display:flex;align-items:flex-end;padding-bottom:6px">
+      <label class="mu"><input type="checkbox" id="autoOn" checked> Включить авто</label>
+    </div>
+  </div>
+
+  <hr style="border:0;border-top:1px solid var(--bd);margin:12px 0">
+  <b>4. Фильтры сигналов</b>
+  <div class="grid2">
+    <div><span class="mu">Мин. winrate (%)</span><input id="minWin" type="number" min="50" max="90" value="55"></div>
+    <div><span class="mu">Мин. случаев</span><input id="minN" type="number" min="5" max="100" value="20"></div>
+  </div>
+  <div class="bar" style="margin-top:10px">
+    <label class="mu"><input type="checkbox" id="fltSess" checked> Сессия 07:00–21:00 UTC</label>
+    <label class="mu"><input type="checkbox" id="sndOn" checked> Звук/вибро</label>
+    <label class="mu"><input type="checkbox" id="onlySig"> Только сигналы</label>
+  </div>
+
+  <hr style="border:0;border-top:1px solid var(--bd);margin:12px 0">
+  <b>5. Свой CSV (время UTC)</b>
+  <div class="mu"><code>date,pair,open,high,low,close</code></div>
+  <textarea id="ta" placeholder="2026-12-21 14:30,EUR/USD,1.0412,1.0415,1.0410,1.0414"></textarea>
+  <div class="bar">
+    <button id="ap">Применить CSV</button>
+    <label class="btn g">Файл<input id="f" type="file" accept=".csv,.txt,.tsv" hidden></label>
+    <button class="g" id="demoCsv">Пример CSV</button>
+  </div>
+</div>
+
+<div id="diag" class="diag hide"></div>
+<div id="list"></div>
+
+<div class="dis">
+  Опционы на M1/M3 содержат высокий рыночный шум и спред. Вход выполняется строго на открытии новой свечи (в первые секунды после закрытия предыдущей). Не является инвестиционной рекомендацией.
+</div>
+
+<script>
+var KEY="fxopt.v3";
+var ALL_PAIRS=["EUR/USD","GBP/USD","USD/JPY","AUD/USD","USD/CAD","USD/CHF","EUR/GBP","EUR/JPY"];
+var DAILY_LIMIT=800;
+var S={
+  quotes:[],demo:true,updated:null,src:"",tf:1,apiKey:"",
+  favs:["EUR/USD","GBP/USD","USD/JPY"],
+  reqDay:"",reqCount:0,
+  minWin:55,minN:20,fltSess:true,sndOn:true,onlySig:false,
+  autoOn:true,autoFreq:"candle"
+};
+var RULES={
+  eng:"Поглощение",
+  pin:"Пин-бар (молот/звезда)",
+  doji:"Доджи-разворот",
+  rsi:"RSI 14: экстремум",
+  trend:"Тренд SMA10/30",
+  brk:"Пробой 20 свечей"
+};
+var EXPS=[1,2,3,5];
+var busy=false,lastAlertKey="",lastCandleKey="",lastFetchTs=0;
+
+function todayUtc(){return new Date().toISOString().slice(0,10)}
+function ensureDay(){
+  var d=todayUtc();
+  if(S.reqDay!==d){S.reqDay=d;S.reqCount=0}
+}
+function load(){
+  try{var r=localStorage.getItem(KEY);if(r){Object.assign(S,JSON.parse(r))}}catch(e){}
+  if(!Array.isArray(S.favs))S.favs=["EUR/USD","GBP/USD","USD/JPY"];
+  ensureDay();
+  if(!S.quotes.length)demo();
+  syncInputs();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function toggleFav(p){
+  var idx=S.favs.indexOf(p);
+  if(idx>-1)S.favs.splice(idx,1);
+  else S.favs.push(p);
+  save();syncInputs();render();
+}
+function renderPairChips(){
+  var el=document.getElementById("pairChips");
+  el.innerHTML=ALL_PAIRS.map(function(p){
+    var on=S.favs.indexOf(p)>-1;
+    return '<button type="button" class="chip'+(on?' on':'')+'" data-pair="'+p+'">'+(on?'★ ':'☆ ')+p+'</button>';
+  }).join("");
+  [].slice.call(el.querySelectorAll(".chip")).forEach(function(b){
+    b.onclick=function(){toggleFav(b.getAttribute("data-pair"))};
+  });
+  ensureDay();
+  var left=Math.max(0,DAILY_LIMIT-S.reqCount);
+  var perCall=S.favs.length;
+  var est=perCall>0?Math.floor(left/perCall):0;
+  document.getElementById("quotaInfo").textContent=
+    "Сегодня: "+S.reqCount+" / "+DAILY_LIMIT+" запросов · осталось "+left+
+    (perCall>0?" (~"+est+" обновлений для "+perCall+" пар)":" (выбери хотя бы 1 пару)");
+}
+function syncInputs(){
+  document.getElementById("apiKey").value=S.apiKey||"";
+  document.getElementById("minWin").value=S.minWin;
+  document.getElementById("minN").value=S.minN;
+  document.getElementById("fltSess").checked=!!S.fltSess;
+  document.getElementById("sndOn").checked=!!S.sndOn;
+  document.getElementById("onlySig").checked=!!S.onlySig;
+  document.getElementById("autoOn").checked=!!S.autoOn;
+  document.getElementById("autoFreq").value=S.autoFreq||"candle";
+  document.getElementById("tf1").classList.toggle("active",S.tf===1);
+  document.getElementById("tf3").classList.toggle("active",S.tf===3);
+  document.getElementById("tfBadge").textContent="M"+S.tf;
+  var lb=document.getElementById("liveBadge");
+  lb.classList.toggle("hide",!(S.autoOn&&S.apiKey&&S.favs.length));
+  lb.classList.toggle("live",!!(S.autoOn&&S.apiKey&&S.favs.length));
+  renderPairChips();
+}
+function msg(t){document.getElementById("meta").textContent=t}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function num(v){return parseFloat(String(v).replace(",","."))}
+function fmt(x){return x>=20?x.toFixed(3):x.toFixed(5)}
+
+function beep(){
+  if(!S.sndOn)return;
+  try{if(navigator.vibrate)navigator.vibrate([120,60,120])}catch(e){}
+  try{
+    var ctx=new(window.AudioContext||window.webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="sine";o.frequency.value=880;g.gain.value=0.06;o.connect(g);g.connect(ctx.destination);
+    o.start();setTimeout(function(){o.stop();ctx.close()},220);
+  }catch(e){}
+}
+
+function demo(){
+  var now=Date.now(),q=[],base=[1.0415,1.2530,150.25];
+  ["EUR/USD","GBP/USD","USD/JPY"].forEach(function(p,pi){
+    var pr=base[pi];
+    for(var i=180;i>=1;i--){
+      var t=new Date(now-i*60000).toISOString().slice(0,16).replace("T"," ");
+      var o=pr,d=(Math.sin(i/5+pi)*0.00025+(Math.random()-0.5)*0.00035)*(pi===2?100:1);
+      var c=o+d,hi=Math.max(o,c)+Math.random()*0.00025*(pi===2?100:1),lo=Math.min(o,c)-Math.random()*0.00025*(pi===2?100:1);
+      q.push({date:t,pair:p,open:o,high:hi,low:lo,close:c});pr=c;
+    }
+  });
+  S.quotes=q;S.demo=true;S.src="ДЕМО";S.updated=null;
+}
+
+/* ---------- Таймер свечи + автообновление ---------- */
+function tickTimer(){
+  var now=new Date(),ts=now.getTime(),sec=now.getUTCSeconds(),min=now.getUTCMinutes();
+  var tf=S.tf,mod=min%tf,rem=(tf-mod)*60-sec;
+  if(rem===tf*60)rem=0;
+  var mm=Math.floor(rem/60),ss=rem%60;
+  var el=document.getElementById("timer");
+  el.textContent="M"+tf+" · "+(mm<10?"0":"")+mm+":"+(ss<10?"0":"")+ss;
+  var elapsed=mod*60+sec,win=tf===1?15:25;
+  el.classList.toggle("entry",elapsed<win);
+
+  if(S.autoOn&&S.apiKey&&S.favs.length&&!busy&&S.src!=="CSV"&&!document.hidden){
+    if(S.autoFreq==="candle"){
+      var ck=now.getUTCFullYear()+"-"+now.getUTCMonth()+"-"+now.getUTCDate()+"-"+now.getUTCHours()+"-"+Math.floor(min/tf);
+      if(elapsed>=2&&ck!==lastCandleKey){
+        lastCandleKey=ck;
+        fetchTwelve(true);
+      }
+    }else{
+      var step=parseInt(S.autoFreq,10)||60;
+      if((ts-lastFetchTs)>=step*1000){
+        fetchTwelve(true);
+      }
+    }
+  }
+}
+setInterval(tickTimer,1000);tickTimer();
+
+/* ---------- Агрегация M1 -> M3 ---------- */
+function aggregate(arr,tf){
+  if(tf===1)return arr;
+  var out=[],bucket=null;
+  arr.forEach(function(r){
+    var ts=Date.parse(r.date.replace(" ","T")+(r.date.indexOf("Z")>-1?"":"Z"));
+    if(!isFinite(ts)){out.push(r);return}
+    var k=Math.floor(ts/(tf*60000));
+    if(!bucket||bucket.k!==k){
+      if(bucket)out.push(bucket.c);
+      bucket={k:k,c:{date:r.date,pair:r.pair,open:r.open,high:r.high!=null?r.high:Math.max(r.open,r.close),low:r.low!=null?r.low:Math.min(r.open,r.close),close:r.close}};
+    }else{
+      var b=bucket.c,hi=r.high!=null?r.high:Math.max(r.open,r.close),lo=r.low!=null?r.low:Math.min(r.open,r.close);
+      if(hi>b.high)b.high=hi;if(lo<b.low)b.low=lo;b.close=r.close;b.date=r.date;
+    }
+  });
+  if(bucket)out.push(bucket.c);
+  return out;
+}
+
+/* ---------- CSV ---------- */
+function parseCsv(t){
+  t=t.replace(/^\uFEFF/,"").trim();var L=t.split(/\r?\n/).filter(Boolean);if(L.length<2)return null;
+  var dl=[";","\t",","].filter(function(d){return L[0].indexOf(d)>-1})[0]||",";
+  var H=L[0].split(dl).map(function(h){return h.trim().toLowerCase()});
+  return L.slice(1).map(function(l){var c=l.split(dl),o={};H.forEach(function(h,i){o[h]=(c[i]||"").trim()});return o});
+}
+function ingest(t){
+  var R=parseCsv(t);if(!R||!R.length)return false;
+  var q=R.map(function(r){
+    var o=num(r.open),c=num(r.close),hi=r.high?num(r.high):null,lo=r.low?num(r.low):null;
+    return{date:r.date||"",pair:(r.pair||"").toUpperCase(),open:o,high:isFinite(hi)?hi:null,low:isFinite(lo)?lo:null,close:c};
+  }).filter(function(r){return r.pair&&isFinite(r.open)&&isFinite(r.close)});
+  if(!q.length)return false;
+  S.quotes=q;S.demo=false;S.src="CSV";S.updated=new Date().toLocaleTimeString("ru-RU");save();render();return true;
+}
+
+/* ---------- Twelve Data (только избранные пары) ---------- */
+function fetchTwelve(isAuto){
+  if(!S.apiKey){if(!isAuto)msg("Укажи API-ключ Twelve Data в «Настройки / CSV»");render();return}
+  if(!S.favs.length){if(!isAuto)msg("Нет избранных пар. Поставь ★ в «Настройки / CSV».");render();return}
+  if(busy)return;busy=true;lastFetchTs=Date.now();
+  var btn=document.getElementById("rf");btn.disabled=true;
+  if(!isAuto)msg("Загружаю "+S.favs.length+" пар(ы) из Twelve Data…");
+  var targetPairs=S.favs.slice();
+  ensureDay();
+  S.reqCount+=targetPairs.length;
+  save();renderPairChips();
+
+  var reqs=targetPairs.map(function(p){
+    var url="https://api.twelvedata.com/time_series?symbol="+encodeURIComponent(p)+"&interval=1min&outputsize=240&timezone=UTC&apikey="+encodeURIComponent(S.apiKey);
+    return fetch(url).then(function(r){return r.json()}).then(function(j){return{p:p,j:j}});
+  });
+  Promise.all(reqs).then(function(res){
+    var q=[],err="";
+    res.forEach(function(item){
+      var j=item.j;
+      if(j.status==="error"){err=j.message||"API error";return}
+      (j.values||[]).forEach(function(v){
+        q.push({date:v.datetime,pair:item.p,open:num(v.open),high:num(v.high),low:num(v.low),close:num(v.close)});
+      });
+    });
+    if(!q.length)throw new Error(err||"нет данных");
+    S.quotes=q;S.demo=false;S.src="Twelve Data";S.updated=new Date().toLocaleTimeString("ru-RU");save();render();
+  }).catch(function(e){
+    msg("Ошибка обновления ("+e.message+"). Показываю последние данные.");
+  }).then(function(){busy=false;btn.disabled=false});
+}
+
+/* ---------- Анализ и паттерны ---------- */
+function mean(c,i,n){var s=0;for(var k=i-n+1;k<=i;k++)s+=c[k];return s/n}
+function rsiAt(c,i,n){var g=0,l=0;for(var k=i-n+1;k<=i;k++){var d=c[k]-c[k-1];if(d>0)g+=d;else l-=d}return l===0?100:100-100/(1+g/l)}
+function inSession(dateStr){
+  var m=String(dateStr).match(/(\d{2}):(\d{2})/);if(!m)return true;
+  var h=parseInt(m[1],10);return h>=7&&h<21;
+}
+function votes(a,c,i){
+  var v={eng:0,pin:0,doji:0,rsi:0,trend:0,brk:0},x=a[i],p=a[i-1];
+  var body=Math.abs(x.close-x.open);
+  if(i>=1&&p){
+    if(p.close<p.open&&x.close>x.open&&x.close>=p.open&&x.open<=p.close)v.eng=1;
+    else if(p.close>p.open&&x.close<x.open&&x.close<=p.open&&x.open>=p.close)v.eng=-1;
+  }
+  if(x.high!=null&&x.low!=null){
+    var rng=x.high-x.low;
+    if(rng>0){
+      var upW=x.high-Math.max(x.open,x.close),dnW=Math.min(x.open,x.close)-x.low;
+      if(dnW>=body*2&&upW<=body*0.7)v.pin=1;
+      else if(upW>=body*2&&dnW<=body*0.7)v.pin=-1;
+      if(i>=1&&body<=rng*0.15){
+        if(p.close<p.open)v.doji=1;else if(p.close>p.open)v.doji=-1;
+      }
+    }
+  }
+  if(i>=14){var r=rsiAt(c,i,14);if(r<30)v.rsi=1;else if(r>70)v.rsi=-1}
+  if(i>=29){var s1=mean(c,i,10),s2=mean(c,i,30);if(s1>s2&&c[i]>s1)v.trend=1;else if(s1<s2&&c[i]<s1)v.trend=-1}
+  if(i>=20){var hi=-Infinity,lo=Infinity;for(var k=i-20;k<i;k++){if(c[k]>hi)hi=c[k];if(c[k]<lo)lo=c[k]}if(c[i]>hi)v.brk=1;else if(c[i]<lo)v.brk=-1}
+  return v;
+}
+function analyze(a){
+  var c=a.map(function(r){return r.close}),n=a.length,keys=Object.keys(RULES);
+  var st={};keys.forEach(function(k){st[k]={};EXPS.forEach(function(e){st[k][e]={t:0,w:0}})});
+  for(var i=20;i<n-5;i++){
+    var v=votes(a,c,i);
+    keys.forEach(function(k){
+      if(!v[k])return;
+      EXPS.forEach(function(e){if(i+e<n){st[k][e].t++;if((c[i+e]-c[i])*v[k]>0)st[k][e].w++}});
+    });
+  }
+  var now=votes(a,c,n-1),rules=[],score=0,bestExp=EXPS[0],bestPc=0;
+  keys.forEach(function(k){
+    var bE=EXPS[0],bT=0,bW=0,bP=0;
+    EXPS.forEach(function(e){
+      var s=st[k][e],pc=s.t?s.w/s.t*100:0;
+      if(s.t>=S.minN&&pc>bP){bP=pc;bE=e;bT=s.t;bW=s.w}
+      else if(bT===0&&s.t>bT){bP=pc;bE=e;bT=s.t;bW=s.w}
+    });
+    var ok=bT>=S.minN&&bP>=S.minWin;
+    if(now[k]&&ok){score+=now[k];if(bP>bestPc){bestPc=bP;bestExp=bE}}
+    rules.push({k:k,name:RULES[k],total:bT,wins:bW,pc:bP,exp:bE,ok:ok,now:now[k]});
+  });
+  return{rules:rules,score:score,bestExp:bestExp,bestPc:bestPc,last:c[n-1],inSess:inSession(a[n-1].date)};
+}
+
+/* ---------- Рендер ---------- */
+function render(){
+  ensureDay();
+  msg((S.demo?"ДЕМО":"Обновлено: "+S.updated)+" · "+(S.src||"")+" · M"+S.tf+" · ★"+S.favs.length+" · "+S.reqCount+"/"+DAILY_LIMIT+" запр.");
+  var by={};S.quotes.forEach(function(r){(by[r.pair]=by[r.pair]||[]).push(r)});
+  var h="",dSess=0,dWeak=0,dNoPat=0,sigs=[];
+  Object.keys(by).forEach(function(p){
+    if(S.src!=="CSV"&&S.favs.indexOf(p)===-1)return;
+    var raw=by[p].sort(function(x,y){return x.date<y.date?-1:1});
+    var a=aggregate(raw,S.tf);if(a.length<35)return;
+    var l=a[a.length-1],ch=(l.close/l.open-1)*100,cl=ch>=0?"up":"dn";
+    var an=analyze(a);
+    var dir=an.score>0?1:an.score<0?-1:0;
+    var sessBlocked=S.fltSess&&!an.inSess;
+    if(sessBlocked){dSess++;dir=0}
+    else if(!an.rules.some(function(r){return r.ok})){dWeak++}
+    else if(!dir){dNoPat++}
+    if(dir)sigs.push(p+":"+(dir>0?"CALL":"PUT")+":"+l.date);
+    if(S.onlySig&&!dir)return;
+
+    var cls=dir>0?"buy":dir<0?"sell":"wait",lbl=dir>0?"CALL (ВВЕРХ)":dir<0?"PUT (ВНИЗ)":"ЖДАТЬ";
+    h+='<div class="card"><div class="row"><span class="pair"><button type="button" class="starBtn" title="Убрать из избранного" data-unstar="'+esc(p)+'">★</button>'+esc(p)+'</span><span class="chg '+cl+'">'+(ch>=0?"+":"")
